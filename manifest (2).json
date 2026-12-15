@@ -1,0 +1,12 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Yazimibul",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Yazim",
+  "start_url": "https://matchwan.github.io/yazimmibul/",
+  "theme_color": "#ffffff",
+  "description": "Doğruyu seç"
+}
