@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Doğru Yazımı Bul</title>
+<style>
+  :root{
+    --bg-top:#1B1F3B; --bg-bottom:#2E2A5E;
+    --cream:#F6F0E4; --ink:#1B1F3B; --amber:#FFB703; --coral:#EF476F;
+    --salmon:#FFC2C9; --mint:#06D6A0; --muted:#9296BC; --card:#272B52;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html,body{height:100%;margin:0}
+  body{
+    background:linear-gradient(var(--bg-top),var(--bg-bottom)) fixed;
+    background-color:var(--bg-top);
+    color:var(--cream);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  }
+  .screen{position:fixed;inset:0;display:none;flex-direction:column;
+    padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}
+  .screen.active{display:flex}
+
+  /* ---------- ortak düğmeler ---------- */
+  .btn{
+    display:block;width:100%;max-width:320px;height:58px;margin:12px auto 0;border:0;border-radius:20px;
+    background:var(--amber);color:var(--ink);cursor:pointer;
+    font-family:inherit;font-size:20px;font-weight:800;letter-spacing:.06em;
+  }
+  .btn:active{filter:brightness(.92);transform:translateY(1px)}
+  .btn.secondary{background:transparent;color:var(--cream);box-shadow:inset 0 0 0 2px var(--cream)}
+
+  /* ---------- ana menü ---------- */
+  #menu{align-items:center;justify-content:center;text-align:center}
+  .title{line-height:1}
+  .t1{font-size:60px;font-weight:900;color:var(--amber)}
+  .t2{font-size:42px;font-weight:900;margin-top:4px}
+  .sub{max-width:340px;margin:18px auto 0;color:var(--muted);font-size:16px;line-height:1.5}
+  .examples{margin-top:30px}
+  .ex{display:inline-block;padding:11px 18px;border-radius:16px;font-size:19px;font-weight:700;color:var(--ink);margin:0 7px}
+  .ex.good{background:var(--cream);transform:rotate(-5deg)}
+  .ex.bad{background:var(--salmon);transform:rotate(4deg)}
+  .spacer{flex:1}
+  .best{color:var(--muted);font-size:15px;margin:20px 0 8px}
+
+  /* ---------- oyun üst bilgi ---------- */
+  .hud{padding:6px 20px 0}
+  .row{display:flex;align-items:center;justify-content:space-between}
+  #level{flex:1;font-size:18px;font-weight:700}
+  #time{flex:1;text-align:center;font-size:28px;font-weight:800;color:var(--amber);font-variant-numeric:tabular-nums}
+  #lives{flex:1;text-align:right;font-size:24px;letter-spacing:2px;color:var(--muted)}
+  #lives .on{color:var(--coral)}
+  .row2{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px;color:var(--muted);font-size:15px}
+  .pausebtn{background:none;border:1px solid rgba(255,255,255,.25);color:var(--cream);border-radius:12px;
+    padding:6px 12px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+
+  /* ---------- oyun alanı ---------- */
+  .area{position:relative;flex:1;min-height:0;margin:0 12px 12px;border-radius:24px;overflow:hidden;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15)}
+  .chip{
+    position:absolute;left:0;top:0;padding:11px 16px;border-radius:14px;
+    background:var(--cream);color:var(--ink);font-size:19px;font-weight:700;white-space:nowrap;
+    box-shadow:0 3px 0 rgba(0,0,0,.28);cursor:pointer;touch-action:none;
+  }
+  .chip.leftover{background:var(--salmon)}
+  .chip.gone{opacity:0;transform:scale(1.4);background:var(--mint);pointer-events:none;
+    transition:opacity .28s ease,transform .28s ease}
+  .chip.bad{background:var(--coral);color:#fff;animation:shake .5s}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)}
+    60%{transform:translateX(-5px)} 80%{transform:translateX(4px)}
+  }
+
+  /* ---------- pencereler (bölüm bitti / oyun bitti / duraklatma) ---------- */
+  .overlay{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;
+    padding:20px;background:rgba(14,16,40,.82)}
+  .card{width:100%;max-width:380px;max-height:100%;overflow:auto;text-align:center;
+    background:var(--card);border:1px solid #3D4280;border-radius:28px;padding:24px}
+  .card h2{margin:0 0 10px;font-size:28px;font-weight:900;color:var(--amber);line-height:1.2}
+  .card .summary{white-space:pre-line;margin:0;font-size:17px;line-height:1.5}
+  .card h3{margin:20px 0 6px;font-size:14px;font-weight:600;color:var(--muted)}
+  .card .list{white-space:pre-line;font-size:17px;line-height:1.7}
+  .card .btn{margin-top:14px}
+  .card .btn.secondary{margin-top:10px}
+
+  /* ---------- çıkış ekranı ---------- */
+  #exitScreen{align-items:center;justify-content:center;text-align:center;padding:24px}
+  #exitScreen p{font-size:18px;margin:0 0 6px}
+  #exitScreen .muted{color:var(--muted);font-size:15px}
+</style>
+</head>
+<body>
+
+<!-- ============ ANA MENÜ ============ -->
+<section id="menu" class="screen">
+  <div class="title">
+    <div class="t1">Doğru</div>
+    <div class="t2">Yazımı Bul</div>
+  </div>
+  <p class="sub">TDK'ya göre doğru yazılmış kelimelere dokun. Doğrular kaybolur, yanlışlar ekranda kalır!</p>
+  <div class="examples">
+    <span class="ex good">herkes</span><span class="ex bad">herkez</span>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn" id="btnPlay">OYNA</button>
+  <button class="btn secondary" id="btnExit">ÇIKIŞ</button>
+  <p class="best" id="best"></p>
+</section>
+
+<!-- ============ ÇIKIŞ SONRASI ============ -->
+<section id="exitScreen" class="screen">
+  <p>Oyundan çıkıldı.</p>
+  <p class="muted">Bu sekmeyi kapatabilirsin.</p>
+  <button class="btn secondary" id="btnBackToMenu">Ana menü</button>
+</section>
+
+<!-- ============ OYUN ============ -->
+<section id="game" class="screen">
+  <div class="hud">
+    <div class="row">
+      <span id="level"></span>
+      <span id="time">0:00</span>
+      <span id="lives"></span>
+    </div>
+    <div class="row2">
+      <span id="score"></span>
+      <button class="pausebtn" id="btnPause">⏸ Duraklat</button>
+    </div>
+  </div>
+
+  <div class="area" id="area"></div>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="card">
+      <h2 id="ovTitle"></h2>
+      <p class="summary" id="ovSummary"></p>
+      <h3 id="ovListHeader" hidden></h3>
+      <div class="list" id="ovList" hidden></div>
+      <button class="btn" id="btnPrimary"></button>
+      <button class="btn secondary" id="btnSecondary" hidden></button>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+"use strict";
+
+/* =====================================================================
+   KELİME LİSTESİ
+   Her çift: [doğru yazım, yanlış yazım]. Yeni kelime eklemek için bir satır yazman yeterli.
+   Doğru yazımlar TDK Yazım Kılavuzu ve Güncel Türkçe Sözlük esas alınarak hazırlanmıştır.
+   Yayından önce sozluk.gov.tr üzerinden kontrol etmeni öneririm.
+   ===================================================================== */
+const DATA = {
+  easy: [
+    ["herkes","herkez"],["yalnız","yanlız"],["yanlış","yalnış"],["şoför","şöför"],
+    ["pantolon","pantalon"],["program","proğram"],["orijinal","orjinal"],["egzoz","egzos"],
+    ["eşofman","eşortman"],["pazartesi","pazar ertesi"],["birçok","bir çok"],["hiçbir","hiç bir"],
+    ["kuaför","kuvaför"],["dikkat","dikat"],["mühendis","mühendiz"],["sürpriz","sürpiz"],
+    ["ihtiyaç","ihtiyac"],["çarşamba","çarşanba"],["perşembe","perşenbe"],["cumartesi","cumaertesi"],
+    ["tuvalet","tualet"],["kahvaltı","kahvealtı"],["teşekkür","teşekür"],["elbise","elbize"],
+    ["ayakkabı","ayakabı"],["fotoğraf","fotograf"],["televizyon","televisyon"],["otobüs","otobüz"],
+    ["restoran","restorant"],["cumhuriyet","cümhuriyet"],["hayvan","havyan"],["bisiklet","bisikilet"],
+    ["ekstra","extra"],["hastane","hastahane"],["çikolata","çikolada"],
+  ],
+  medium: [
+    ["aksesuar","aksesuvar"],["ambulans","ambülans"],["şarküteri","şarkuteri"],["ıspanak","ispanak"],
+    ["dinozor","dinazor"],["kılavuz","klavuz"],["meşgul","meşgül"],["şampuan","şampuvan"],
+    ["yüzyıl","yüz yıl"],["birkaç","bir kaç"],["birtakım","bir takım"],["herhangi","her hangi"],
+    ["bugün","bu gün"],["tereyağı","tere yağı"],["ayçiçeği","ay çiçeği"],["buzdolabı","buz dolabı"],
+    ["gözyaşı","göz yaşı"],["karabiber","kara biber"],["kuruyemiş","kuru yemiş"],["ilkbahar","ilk bahar"],
+    ["sonbahar","son bahar"],["ortaokul","orta okul"],["ilkokul","ilk okul"],["yalnızca","yanlızca"],
+    ["inşaat","inşat"],["mahalle","mahale"],["kuvvet","kuvet"],["her zaman","herzaman"],
+  ],
+  hard: [
+    ["dünkü","dünki"],["bugünkü","bugünki"],["hoş geldin","hoşgeldin"],["her şey","herşey"],
+    ["ya da","yada"],["pek çok","pekçok"],["hiç kimse","hiçkimse"],["yanı sıra","yanısıra"],
+    ["hiçbir şey","hiçbirşey"],["gökkuşağı","gök kuşağı"],["binyıl","bin yıl"],["egzotik","ekzotik"],
+    ["ıstakoz","istakoz"],["ılımlı","ilimli"],["eşkıya","eşkiya"],["entelektüel","entellektüel"],
+    ["istatistik","istatiktik"],["makyaj","makiyaj"],["feribot","ferribot"],["mütevazı","mütevazi"],
+  ],
+};
+
+/* =====================================================================
+   KELİME SEÇİMİ
+   ===================================================================== */
+const pools = {};
+for (const tier of Object.keys(DATA)) {
+  pools[tier] = DATA[tier].map(([correct, wrong]) => ({ correct, wrong, tier }));
+}
+const used = new Set();
+
+function tierWeights(level) {
+  if (level <= 2) return [["easy", 100]];
+  if (level <= 4) return [["easy", 55], ["medium", 45]];
+  if (level <= 6) return [["easy", 15], ["medium", 55], ["hard", 30]];
+  return [["medium", 30], ["hard", 70]];
+}
+
+function rollTier(weights) {
+  const total = weights.reduce((s, w) => s + w[1], 0);
+  let r = Math.random() * total;
+  for (const [tier, w] of weights) {
+    if (r < w) return tier;
+    r -= w;
+  }
+  return weights[weights.length - 1][0];
+}
+
+function drawPair(tier, chosen) {
+  const pool = pools[tier];
+  let candidates = pool.filter(p => !used.has(p) && !chosen.includes(p));
+  if (!candidates.length) {            // havuz tükendi: bu zorluğu yeniden aç
+    pool.forEach(p => used.delete(p));
+    candidates = pool.filter(p => !chosen.includes(p));
+  }
+  if (!candidates.length) {
+    candidates = Object.values(pools).flat().filter(p => !chosen.includes(p));
+  }
+  const pair = candidates[Math.floor(Math.random() * candidates.length)];
+  used.add(pair);
+  return pair;
+}
+
+function pickPairs(level, count) {
+  const weights = tierWeights(level);
+  const out = [];
+  for (let i = 0; i < count; i++) out.push(drawPair(rollTier(weights), out));
+  return out;
+}
+
+/* =====================================================================
+   BÖLÜM AYARLARI  (zorluk burada artıyor)
+   ===================================================================== */
+const MAX_LIVES = 3;
+const MAX_PAIRS = 8;
+const MAX_SPEED = 170;      // px/sn
+const MIN_TIME = 25;        // sn
+
+function levelConfig(level) {
+  const pairs = Math.min(2 + level, MAX_PAIRS);
+  const speed = Math.min(45 + level * 15, MAX_SPEED);
+  const secondsPerPair = Math.max(10 - level, 4);
+  const lateCut = Math.max(level - 6, 0);
+  const time = Math.max(pairs * secondsPerPair + 10 - lateCut, MIN_TIME);
+  return { level, pairs, speed, time };
+}
+
+/* =====================================================================
+   DURUM
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const area = $("area");
+
+let state = "idle";        // idle | playing | paused | cleared | over
+let level = 1;
+let score = 0;
+let lives = MAX_LIVES;
+let bestAtStart = 0;
+let remainingMs = 0;
+let remainingCorrect = 0;
+let lastShownSec = -1;
+let clearTimer = 0;
+let chips = [];
+
+const BEST_KEY = "dogruYazimBestScore";
+function getBest() {
+  try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch (e) { return 0; }
+}
+function saveBest() {
+  if (score > getBest()) {
+    try { localStorage.setItem(BEST_KEY, String(score)); } catch (e) { /* kayıt yoksa sorun değil */ }
+  }
+}
+
+/* =====================================================================
+   EKRAN YÖNETİMİ
+   ===================================================================== */
+function showScreen(name) {
+  for (const id of ["menu", "exitScreen", "game"]) {
+    $(id).classList.toggle("active", id === name);
+  }
+}
+
+function showMenu() {
+  saveBest();
+  state = "idle";
+  clearTimeout(clearTimer);
+  hideOverlay();
+  area.innerHTML = "";
+  chips = [];
+  $("best").textContent = `En yüksek skor: ${getBest()}`;
+  showScreen("menu");
+}
+
+function showOverlay({ title, summary = "", header, items, primary, secondary }) {
+  $("ovTitle").textContent = title;
+  $("ovSummary").textContent = summary;
+  const hasList = Array.isArray(items) && items.length > 0;
+  $("ovListHeader").hidden = !hasList;
+  $("ovList").hidden = !hasList;
+  if (hasList) {
+    $("ovListHeader").textContent = header;
+    $("ovList").textContent = items.join("\n");
+  }
+  const p = $("btnPrimary");
+  p.textContent = primary[0];
+  p.onclick = primary[1];
+  const s = $("btnSecondary");
+  s.hidden = !secondary;
+  if (secondary) {
+    s.textContent = secondary[0];
+    s.onclick = secondary[1];
+  }
+  $("overlay").hidden = false;
+}
+
+function hideOverlay() {
+  $("overlay").hidden = true;
+}
+
+/* =====================================================================
+   OYUN AKIŞI
+   ===================================================================== */
+function playGame() {
+  showScreen("game");
+  newGame();
+}
+
+function newGame() {
+  level = 1;
+  score = 0;
+  lives = MAX_LIVES;
+  bestAtStart = getBest();
+  startLevel();
+}
+
+function startLevel() {
+  const cfg = levelConfig(level);
+  const pairs = pickPairs(level, cfg.pairs);
+
+  clearTimeout(clearTimer);
+  hideOverlay();
+  area.innerHTML = "";
+  chips = [];
+
+  for (const p of pairs) {
+    chips.push(makeChip(p, p.correct, true));
+    chips.push(makeChip(p, p.wrong, false));
+  }
+  for (let i = chips.length - 1; i > 0; i--) {          // karıştır
+    const j = Math.floor(Math.random() * (i + 1));
+    [chips[i], chips[j]] = [chips[j], chips[i]];
+  }
+  for (const c of chips) area.appendChild(c.el);
+
+  const aw = area.clientWidth, ah = area.clientHeight;
+  for (const c of chips) {
+    c.w = c.el.offsetWidth;
+    c.h = c.el.offsetHeight;
+  }
+  placeChips(aw, ah);
+
+  for (const c of chips) {
+    const sp = cfg.speed * (0.7 + Math.random() * 0.6);
+    const a = Math.random() * Math.PI * 2;
+    c.vx = Math.cos(a) * sp;
+    c.vy = Math.sin(a) * sp;
+    const min = sp * 0.3;                                // kenarda sıkışmasın
+    if (Math.abs(c.vx) < min) c.vx = Math.random() < 0.5 ? min : -min;
+    if (Math.abs(c.vy) < min) c.vy = Math.random() < 0.5 ? min : -min;
+  }
+
+  remainingCorrect = pairs.length;
+  remainingMs = cfg.time * 1000;
+  lastShownSec = -1;
+  state = "playing";
+  updateHud();
+}
+
+function makeChip(pair, text, correct) {
+  const el = document.createElement("div");
+  el.className = "chip";
+  el.textContent = text;
+  const c = { pair, text, correct, el, x: 0, y: 0, w: 0, h: 0, vx: 0, vy: 0, st: "alive", lastHit: 0 };
+  el.addEventListener("pointerdown", e => { e.preventDefault(); onTap(c); });
+  el.addEventListener("animationend", () => el.classList.remove("bad"));
+  return c;
+}
+
+function placeChips(aw, ah) {
+  const gap = 6;
+  const placed = [];
+  for (const c of chips) {
+    const maxX = Math.max(0, aw - c.w), maxY = Math.max(0, ah - c.h);
+    let tries = 0;
+    do {
+      c.x = Math.random() * maxX;
+      c.y = Math.random() * maxY;
+      tries++;
+    } while (placed.some(p => overlaps(p, c, gap)) && tries < 400);
+    placed.push(c);
+    c.el.style.translate = `${c.x}px ${c.y}px`;
+  }
+}
+
+function overlaps(a, b, gap) {
+  return a.x < b.x + b.w + gap && a.x + a.w + gap > b.x &&
+         a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
+}
+
+/* ---------- hareket ve çarpışma ---------- */
+function moveChips(dt) {
+  const aw = area.clientWidth, ah = area.clientHeight;
+  const live = chips.filter(c => c.st === "alive");
+  for (const c of live) {
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+  }
+  for (let i = 0; i < live.length; i++) {
+    for (let j = i + 1; j < live.length; j++) collide(live[i], live[j]);
+  }
+  for (const c of live) {
+    clampChip(c, aw, ah);
+    c.el.style.translate = `${c.x}px ${c.y}px`;
+  }
+}
+
+function clampChip(c, aw, ah) {
+  if (c.x < 0) { c.x = 0; c.vx = Math.abs(c.vx); }
+  else if (c.x + c.w > aw) { c.x = Math.max(0, aw - c.w); c.vx = -Math.abs(c.vx); }
+  if (c.y < 0) { c.y = 0; c.vy = Math.abs(c.vy); }
+  else if (c.y + c.h > ah) { c.y = Math.max(0, ah - c.h); c.vy = -Math.abs(c.vy); }
+}
+
+function collide(a, b) {
+  const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  if (ox <= 0 || oy <= 0) return;
+  if (ox < oy) {
+    const half = ox / 2;
+    if (a.x < b.x) { a.x -= half; b.x += half; if (a.vx > b.vx) [a.vx, b.vx] = [b.vx, a.vx]; }
+    else           { a.x += half; b.x -= half; if (a.vx < b.vx) [a.vx, b.vx] = [b.vx, a.vx]; }
+  } else {
+    const half = oy / 2;
+    if (a.y < b.y) { a.y -= half; b.y += half; if (a.vy > b.vy) [a.vy, b.vy] = [b.vy, a.vy]; }
+    else           { a.y += half; b.y -= half; if (a.vy < b.vy) [a.vy, b.vy] = [b.vy, a.vy]; }
+  }
+}
+
+function tick(dt) {
+  remainingMs -= dt * 1000;
+  if (remainingMs <= 0) {
+    remainingMs = 0;
+    updateTime();
+    endGame(true);
+    return;
+  }
+  const s = Math.ceil(remainingMs / 1000);
+  if (s !== lastShownSec) {
+    lastShownSec = s;
+    updateTime();
+  }
+  moveChips(dt);
+}
+
+/* ---------- dokunma ---------- */
+function onTap(c) {
+  if (state !== "playing" || c.st !== "alive") return;
+
+  if (c.correct) {
+    c.st = "gone";
+    c.el.classList.add("gone");
+    setTimeout(() => c.el.remove(), 320);
+    remainingCorrect--;
+    score += 10 * level;
+    updateHud();
+    navigator.vibrate?.(15);
+    if (remainingCorrect <= 0) levelCleared();
+  } else {
+    const now = performance.now();
+    if (now - c.lastHit < 500) return;          // aynı kelimeye art arda ceza yok
+    c.lastHit = now;
+    lives--;
+    c.el.classList.remove("bad");
+    void c.el.offsetWidth;                       // animasyonu yeniden başlat
+    c.el.classList.add("bad");
+    updateHud();
+    navigator.vibrate?.(40);
+    if (lives <= 0) endGame(false);
+  }
+}
+
+/* ---------- bölüm / oyun sonu / duraklatma ---------- */
+function levelCleared() {
+  state = "cleared";
+  for (const c of chips) if (c.st === "alive" && !c.correct) c.el.classList.add("leftover");
+  clearTimer = setTimeout(() => {
+    const bonus = Math.ceil(remainingMs / 1000) * level;
+    score += bonus;
+    if (lives < MAX_LIVES) lives++;              // her bölüm 1 can geri gelir
+    updateHud();
+    saveBest();
+    const leftover = chips.filter(c => !c.correct && c.st === "alive").map(c => c.pair);
+    showOverlay({
+      title: `Bölüm ${level} tamamlandı!`,
+      summary: `Süre bonusu: +${bonus}\nSkor: ${score}`,
+      header: "Ekranda kalan yanlışların doğrusu:",
+      items: leftover.map(p => `✗ ${p.wrong}   →   ✓ ${p.correct}`),
+      primary: ["Sonraki bölüm", () => { level++; startLevel(); }],
+    });
+  }, 900);
+}
+
+function endGame(timeUp) {
+  state = "over";
+  saveBest();
+  const missed = chips.filter(c => c.correct && c.st === "alive").map(c => c.pair);
+  const record = score > bestAtStart;
+  showOverlay({
+    title: timeUp ? "Süre doldu!" : "Canların bitti!",
+    summary: `Ulaştığın bölüm: ${level}\nSkor: ${score}` + (record ? "\n★ Yeni rekor!" : ""),
+    header: "Kaçırdığın doğru yazımlar:",
+    items: missed.map(p => `✓ ${p.correct}   (✗ ${p.wrong})`),
+    primary: ["Tekrar oyna", newGame],
+    secondary: ["Ana menü", showMenu],
+  });
+}
+
+function pause() {
+  if (state !== "playing") return;
+  state = "paused";
+  showOverlay({
+    title: "Duraklatıldı",
+    summary: `Bölüm ${level} · Skor: ${score}`,
+    primary: ["Devam et", resume],
+    secondary: ["Ana menü", showMenu],
+  });
+}
+
+function resume() {
+  if (state !== "paused") return;
+  hideOverlay();
+  state = "playing";
+}
+
+/* =====================================================================
+   ÜST BİLGİ
+   ===================================================================== */
+function updateHud() {
+  $("level").textContent = `Bölüm ${level}`;
+  $("score").textContent = `Skor: ${score}`;
+  let hearts = "";
+  for (let i = 0; i < MAX_LIVES; i++) {
+    hearts += `<span class="${i < lives ? "on" : ""}">♥</span>${i < MAX_LIVES - 1 ? " " : ""}`;
+  }
+  $("lives").innerHTML = hearts;
+  updateTime();
+}
+
+function updateTime() {
+  const s = Math.max(0, Math.ceil(remainingMs / 1000));
+  const el = $("time");
+  el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  el.style.color = s <= 10 ? "var(--coral)" : "var(--amber)";
+}
+
+/* =====================================================================
+   DÖNGÜ VE OLAYLAR
+   ===================================================================== */
+let lastFrame = performance.now();
+function frame(now) {
+  const dt = Math.min((now - lastFrame) / 1000, 0.05);
+  lastFrame = now;
+  if (state === "playing") tick(dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+$("btnPlay").onclick = playGame;
+$("btnExit").onclick = () => {
+  window.close();                 // tarayıcı izin verirse sekme kapanır
+  showScreen("exitScreen");       // kapanmazsa bilgi ekranı
+};
+$("btnBackToMenu").onclick = showMenu;
+$("btnPause").onclick = pause;
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    if (state === "playing") pause();
+    else if (state === "paused") resume();
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pause();   // uygulamadan çıkınca oyun duraklar
+});
+
+showMenu();
+})();
+</script>
+</body>
+</html>
