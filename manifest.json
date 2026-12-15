@@ -6,7 +6,8 @@
   "orientation": "any",
   "scope": "/yazimmibul/",
   "short_name": "Yazim",
-  "start_url": "https://github.io",
+  "start_url": "https://matchwan.github.io/yazimmibul/",
+ 
   "theme_color": "#ffffff",
   "description": "Doğruyu seç",
   "icons": [
