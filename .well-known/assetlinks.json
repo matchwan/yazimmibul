@@ -1,8 +1,0 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "io.github.matchwan.twa",
-        "sha256_cert_fingerprints": ["DF:BB:A2:B0:57:DA:58:59:71:9D:5A:D8:AA:92:00:0D:AC:31:86:F1:3E:39:44:5B:B2:2B:73:5B:99:14:A2:10"]
-      }
-    }]
